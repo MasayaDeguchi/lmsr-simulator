@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LS-LMSR 収支シミュレーター｜2通貨制モデル（インタラクティブ版）</title>
+  <style>
+    :root {
+      --bg: #f4f5f9;
+      --surface: #ffffff;
+      --surface2: #eef0f6;
+      --border: #d0d4e8;
+      --accent: #5249d6;
+      --accent2: #009d7f;
+      --warn: #d94040;
+      --text: #1a1d2e;
+      --muted: #5c6280;
+      --green: #15a86a;
+      --red: #d42a4a;
+      --yellow: #b8860b;
+      --blue: #2070cc;
+      --ticket: #c86010;
+      --coin: #9a7200;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+      font-size: 15px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #eef0f9 0%, #f4f5f9 60%, #ebebf5 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 40px 40px 32px;
+      text-align: center;
+    }
+    .hero .badge {
+      display: inline-block;
+      background: rgba(82,73,214,0.10);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-size: 11px;
+      letter-spacing: 2px;
+      padding: 4px 14px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+    .hero h1 {
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      background: linear-gradient(90deg, #1a1d2e 0%, #5249d6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero p { color: var(--muted); font-size: 13px; }
+
+    .container { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+
+    /* レイアウト */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* 入力パネル */
+    .input-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      position: sticky;
+      top: 16px;
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+    }
+    .input-panel h2 {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      color: var(--accent);
+    }
+    .input-group {
+      margin-bottom: 20px;
+    }
+    .input-group-title {
+      font-size: 11px;
+      color: var(--accent);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      font-weight: 700;
+    }
+    .input-row {
+      margin-bottom: 14px;
+    }
+    .input-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 4px;
+    }
+    .input-label-text {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .input-label-value {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      font-family: 'Courier New', monospace;
+    }
+    .input-label-unit {
+      font-size: 11px;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+    input[type="range"] {
+      width: 100%;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: var(--surface2);
+      border-radius: 3px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      background: var(--accent);
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid var(--bg);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      background: var(--accent);
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid var(--bg);
+    }
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 16px 0;
+    }
+
+    /* 出力パネル */
+    .output-panel { display: flex; flex-direction: column; gap: 20px; }
+
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .result-header {
+      padding: 14px 20px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid var(--border);
+    }
+    .result-header.green  { background: rgba(45,206,137,0.08);  color: var(--green); }
+    .result-header.red    { background: rgba(245,54,92,0.08);   color: var(--red); }
+    .result-header.blue   { background: rgba(77,166,255,0.08);  color: var(--blue); }
+    .result-header.purple { background: rgba(108,99,255,0.08);  color: var(--accent); }
+    .result-header.yellow { background: rgba(255,214,0,0.06);   color: var(--yellow); }
+    .result-header.ticket { background: rgba(255,159,67,0.08);  color: var(--ticket); }
+    .result-body { padding: 20px; }
+
+    /* KPIグリッド */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .kpi-grid.four { grid-template-columns: repeat(4, 1fr); }
+    .kpi-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      text-align: center;
+    }
+    .kpi-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 800;
+      font-family: 'Courier New', monospace;
+    }
+    .kpi-unit {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .kpi-green  { color: var(--green); }
+    .kpi-red    { color: var(--red); }
+    .kpi-yellow { color: var(--yellow); }
+    .kpi-blue   { color: var(--blue); }
+    .kpi-accent { color: var(--accent); }
+    .kpi-ticket { color: var(--ticket); }
+    .kpi-coin   { color: var(--coin); }
+
+    /* P&L結果 */
+    .pl-verdict {
+      text-align: center;
+      padding: 16px;
+      border-radius: 10px;
+      margin-top: 14px;
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .pl-verdict.profit {
+      background: rgba(45,206,137,0.1);
+      border: 2px solid var(--green);
+      color: var(--green);
+    }
+    .pl-verdict.loss {
+      background: rgba(245,54,92,0.1);
+      border: 2px solid var(--red);
+      color: var(--red);
+    }
+    .pl-verdict .sub {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* 損益分岐点テーブル */
+    .be-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .be-table th {
+      background: var(--surface2);
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    .be-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      font-family: 'Courier New', monospace;
+    }
+    .be-table tr:hover td { background: var(--surface2); }
+
+    /* 感度分析バー */
+    .sens-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .sens-row:last-child { border-bottom: none; }
+    .sens-key { color: var(--muted); flex: 1; }
+    .sens-val { font-weight: 600; font-family: 'Courier New', monospace; color: var(--text); }
+    .sens-change { font-size: 11px; margin-left: 8px; }
+    .up   { color: var(--red); }
+    .down { color: var(--green); }
+
+    /* 健全度ゲージ */
+    .gauge-container {
+      margin-top: 14px;
+    }
+    .gauge-bar-bg {
+      width: 100%;
+      height: 20px;
+      background: var(--surface2);
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+    }
+    .gauge-bar {
+      height: 100%;
+      border-radius: 10px;
+      transition: width 0.3s, background 0.3s;
+    }
+    .gauge-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .gauge-zone {
+      position: absolute;
+      top: 0;
+      height: 100%;
+      border-left: 2px dashed rgba(0,0,40,0.2);
+    }
+
+    /* プリセットボタン */
+    .preset-buttons {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .preset-btn {
+      flex: 1;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--muted);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      transition: all 0.2s;
+    }
+    .preset-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(108,99,255,0.08);
+    }
+    .preset-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(108,99,255,0.15);
+    }
+
+    /* グラフエリア */
+    .chart-area {
+      width: 100%;
+      height: 200px;
+      position: relative;
+      margin-top: 10px;
+    }
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 24px;
+      height: 160px;
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+    }
+    .bar-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      max-width: 120px;
+    }
+    .bar {
+      width: 100%;
+      border-radius: 6px 6px 0 0;
+      transition: height 0.4s ease;
+      min-height: 4px;
+      position: relative;
+    }
+    .bar-value {
+      position: absolute;
+      top: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      font-weight: 700;
+      font-family: 'Courier New', monospace;
+      white-space: nowrap;
+    }
+    .bar-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 20px 40px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* 変数説明注釈 */
+    .input-desc {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.55;
+      margin-top: 4px;
+      padding: 5px 8px;
+      background: rgba(0,0,40,0.04);
+      border-left: 2px solid var(--border);
+      border-radius: 0 4px 4px 0;
+    }
+    .input-desc .tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 3px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .tag-cost  { background: rgba(245,54,92,0.12);  color: var(--red);    border: 1px solid rgba(245,54,92,0.25); }
+    .tag-rev   { background: rgba(45,206,137,0.12); color: var(--green);  border: 1px solid rgba(45,206,137,0.25); }
+    .tag-ticket{ background: rgba(255,159,67,0.12); color: var(--ticket); border: 1px solid rgba(255,159,67,0.25); }
+    .tag-key   { background: rgba(108,99,255,0.12); color: var(--accent); border: 1px solid rgba(108,99,255,0.25); }
+    .tag-coin  { background: rgba(154,114,0,0.12);  color: var(--coin);   border: 1px solid rgba(154,114,0,0.25); }
+
+    /* 保存・読み込みUI */
+    .save-section {
+      margin-bottom: 12px;
+    }
+    .save-section-title {
+      font-size: 11px;
+      color: var(--accent);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .save-count {
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 400;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+    .save-input-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .save-name-input {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 12px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .save-name-input::placeholder { color: var(--muted); }
+    .save-name-input:focus { border-color: var(--accent); }
+    .save-btn {
+      padding: 7px 14px;
+      background: var(--accent);
+      border: none;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.2s;
+    }
+    .save-btn:hover { opacity: 0.85; }
+    .save-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .saves-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+    .save-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      transition: border-color 0.2s;
+    }
+    .save-item:hover { border-color: var(--accent); }
+    .save-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+    .save-item-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 160px;
+    }
+    .save-item-actions {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .load-btn {
+      padding: 3px 10px;
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(108,99,255,0.15);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .load-btn:hover { background: rgba(108,99,255,0.3); }
+    .del-btn {
+      padding: 3px 8px;
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(245,54,92,0.1);
+      border: 1px solid rgba(245,54,92,0.3);
+      color: var(--red);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .del-btn:hover { background: rgba(245,54,92,0.25); }
+    .save-item-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .meta-chip {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: rgba(0,0,40,0.05);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: 'Courier New', monospace;
+    }
+    .saves-empty {
+      text-align: center;
+      padding: 18px 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* リセットボタン */
+    .reset-btn {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--muted);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.2s;
+    }
+    .reset-btn:hover {
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+
+    @media (max-width: 860px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .input-panel { position: static; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .kpi-grid.four { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="badge">Interactive Simulator ／ 2通貨制 ／ 課金なしモデル</div>
+  <h1>LS-LMSR 収支シミュレーター</h1>
+  <p>スライダーで変数を操作 → 月次P&L・損益分岐点・感度分析がリアルタイム自動計算</p>
+</div>
+
+<div class="container">
+  <div class="main-grid">
+
+    <!-- ===== 入力パネル ===== -->
+    <div class="input-panel">
+      <h2>変数設定パネル</h2>
+
+      <!-- プリセット -->
+      <div class="preset-buttons">
+        <button class="preset-btn" onclick="applyPreset('min')">最小構成</button>
+        <button class="preset-btn active" onclick="applyPreset('std')">標準構成</button>
+        <button class="preset-btn" onclick="applyPreset('max')">積極構成</button>
+      </div>
+
+      <!-- A. 市場設計変数 -->
+      <div class="input-group">
+        <div class="input-group-title">A. 市場設計変数</div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">r_per_ticket（チケット1枚あたりのコイン報酬）</span>
+            <span><span class="input-label-value" id="disp_r_per_ticket">1.0</span><span class="input-label-unit">コイン/チケット</span></span>
+          </div>
+          <input type="range" id="r_per_ticket" min="0.1" max="10" step="0.1" value="1.0" oninput="update()">
+          <div class="input-desc"><span class="tag tag-cost">実費直結</span>チケット1枚を賭けて的中したとき、何コイン返ってくるか。例：1.0なら10チケット賭けて勝てば10コイン獲得。2.0なら20コイン。P_coinは「市場の総賭けチケット × 0.5 × r_per_ticket」で自動計算される。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">P_coin_min（賞金プール下限）</span>
+            <span><span class="input-label-value" id="disp_P_coin_min">500</span><span class="input-label-unit">コイン</span></span>
+          </div>
+          <input type="range" id="P_coin_min" min="100" max="10000" step="100" value="500" oninput="update()">
+          <div class="input-desc"><span class="tag tag-ticket">チケット経済</span>MAUが少なくても保証する最低賞金額。「この金額以下では市場として魅力がない」というフロア。初期ユーザー獲得期の体験品質を守るために設定する。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">P_coin_max（賞金プール上限）</span>
+            <span><span class="input-label-value" id="disp_P_coin_max">50000</span><span class="input-label-unit">コイン</span></span>
+          </div>
+          <input type="range" id="P_coin_max" min="1000" max="500000" step="1000" value="50000" oninput="update()">
+          <div class="input-desc"><span class="tag tag-cost">実費直結</span>MAUが急増しても超えさせない財務上の上限。「1市場に出せる最大コイン」を確定させることで、スケール時のコスト暴走を防ぐ。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">P_coin（導出値：自動計算）</span>
+            <span><span class="input-label-value" id="disp_P_coin" style="color:var(--accent2)">—</span><span class="input-label-unit">コイン</span></span>
+          </div>
+          <div class="input-desc" style="margin-top:0"><span class="tag tag-key">導出値</span>P_coin = clamp( n × 0.5 × r_per_ticket, P_coin_min, P_coin_max )。適用中の制約を右端に表示。&nbsp;<span id="disp_P_coin_status" style="font-size:10px;font-weight:700;"></span></div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">M（月間開催市場数）</span>
+            <span><span class="input-label-value" id="disp_M">10</span><span class="input-label-unit">市場</span></span>
+          </div>
+          <input type="range" id="M" min="1" max="100" step="1" value="10" oninput="update()">
+          <div class="input-desc"><span class="tag tag-cost">実費直結</span>1ヶ月に何個の予測問題を開催するか。月次コストはMに比例して増える（M×P_coin）。多いほどユーザーが飽きにくいが、コスト上限もM倍になる。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">yen_per_coin（換金レート）</span>
+            <span><span class="input-label-value" id="disp_yen_per_coin">1.0</span><span class="input-label-unit">円/コイン</span></span>
+          </div>
+          <input type="range" id="yen_per_coin" min="0.1" max="5" step="0.1" value="1" oninput="update()">
+          <div class="input-desc"><span class="tag tag-cost">実費直結</span>1コインをアマゾンギフト券等に換金するときの円換算レート。例：1.0なら1コイン＝1円相当。下げると実費が減るが「お得感」も下がり離脱につながる。景品表示法の景品上限と照らして設計する。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">α（LS-LSMRスケールパラメータ）</span>
+            <span><span class="input-label-value" id="disp_alpha">0.005</span></span>
+          </div>
+          <input type="range" id="alpha" min="0.001" max="0.1" step="0.001" value="0.005" oninput="update()">
+          <div class="input-desc"><span class="tag tag-ticket">チケット経済</span>LS-LMSR本来の設定パラメータ。流動性パラメータ b を「b = α × n」で動的に決定する。αが大きいほどオッズ変動が小さく初心者に優しい。nは市場あたりの推定総取引チケット数（β×MAU×k×s̄）。</div>
+        </div>
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">b（導出値：α × n）</span>
+            <span><span class="input-label-value" id="disp_b" style="color:var(--accent2)">—</span><span class="input-label-unit">チケット</span></span>
+          </div>
+          <div class="input-desc" style="margin-top:0"><span class="tag tag-ticket">導出値</span>入力値ではなく自動計算される値。b = α × n（n = β×MAU×k×s̄ / M）。固定bのLMSRと違い、取引量が増えると b も大きくなり市場が自然に安定する。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">N（アウトカム数）</span>
+            <span><span class="input-label-value" id="disp_N">2</span></span>
+          </div>
+          <input type="range" id="N" min="2" max="10" step="1" value="2" oninput="update()">
+          <div class="input-desc"><span class="tag tag-ticket">チケット経済</span>予測問題の選択肢の数。N=2はYES/NOの2択。増やすほど問いの幅が広がるが市場が複雑になる。財務シミュレーション上は「LS-LMSR最大損失（チケット）= b×ln(N)」にのみ影響し、コイン換金コストには直接影響しない。</div>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <!-- B. ユーザー規模変数 -->
+      <div class="input-group">
+        <div class="input-group-title">B. ユーザー規模・行動変数</div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">U（登録ユーザー数）</span>
+            <span><span class="input-label-value" id="disp_U">10000</span><span class="input-label-unit">人</span></span>
+          </div>
+          <input type="range" id="U" min="1000" max="500000" step="1000" value="10000" oninput="update()">
+          <div class="input-desc"><span class="tag tag-rev">収益ベース</span>アプリに登録した累計ユーザー数。広告収益・チケット供給量の計算母数。ただし全員が毎月アクティブなわけではないため、MAU_rateとセットで見る。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">MAU_rate（月間アクティブ率）</span>
+            <span><span class="input-label-value" id="disp_MAU_rate">50</span><span class="input-label-unit">%</span></span>
+          </div>
+          <input type="range" id="MAU_rate" min="10" max="90" step="1" value="50" oninput="update()">
+          <div class="input-desc"><span class="tag tag-rev">収益ベース</span>登録ユーザーのうち月に1回以上アプリを開く割合。MAU＝U×MAU_rate。広告収益（ARPU_ad×MAU）の直接の基準になる。ポイ活アプリの相場は40〜70%。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">DAU_rate（MAU比 日間活性率）</span>
+            <span><span class="input-label-value" id="disp_DAU_rate">30</span><span class="input-label-unit">%</span></span>
+          </div>
+          <input type="range" id="DAU_rate" min="10" max="80" step="1" value="30" oninput="update()">
+          <div class="input-desc"><span class="tag tag-ticket">チケット経済</span>MAUのうち毎日アプリを開く割合。ログボ（毎日付与）を受け取るユーザー数がDAUに直結するため、チケット供給量の計算に使う。ポイ活アプリ相場はMAU比20〜40%。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">ARPU_base（基準広告収益/MAU/月）</span>
+            <span><span class="input-label-value" id="disp_ARPU_base">5</span><span class="input-label-unit">円</span></span>
+          </div>
+          <input type="range" id="ARPU_base" min="1" max="30" step="0.5" value="5" oninput="update()">
+          <div class="input-desc"><span class="tag tag-rev">収益ベース</span>予測参加率ゼロでも得られる最低限の広告収益。記事閲覧・トップ画面表示など予測行動と無関係な広告接触から発生する。日本コンテンツ系アプリの相場は3〜10円。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">γ（参加率→広告収益の連動係数）</span>
+            <span><span class="input-label-value" id="disp_gamma">0.5</span></span>
+          </div>
+          <input type="range" id="gamma" min="0" max="3" step="0.1" value="0.5" oninput="update()">
+          <div class="input-desc"><span class="tag tag-rev">収益連動</span>βが1（全員参加）のとき、ARPU_adがARPU_baseから何割増えるか。γ=0.5なら全員参加時にARPU_base×1.5。γ=0なら参加率と広告収益が完全に独立（旧モデル）。実測前は0.3〜0.8で感度確認するのが現実的。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">ARPU_ad（導出値：β連動で自動計算）</span>
+            <span><span class="input-label-value" id="disp_ARPU_ad" style="color:var(--accent2)">—</span><span class="input-label-unit">円</span></span>
+          </div>
+          <div class="input-desc" style="margin-top:0"><span class="tag tag-rev">導出値</span>ARPU_ad = ARPU_base × ( 1 + γ × β )。βが高いほど広告収益も増える。参加率を上げることが収益増につながる構造。</div>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <!-- C. コイン経済変数 -->
+      <div class="input-group">
+        <div class="input-group-title">C. コイン経済変数</div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">R_redeem（コイン換金率）</span>
+            <span><span class="input-label-value" id="disp_R_redeem">50</span><span class="input-label-unit">%</span></span>
+          </div>
+          <input type="range" id="R_redeem" min="5" max="100" step="1" value="50" oninput="update()">
+          <div class="input-desc"><span class="tag tag-cost">実費直結</span>ユーザーが獲得したコインのうち、実際にギフト券等に交換した割合。コインを発行しても換金されなければ実費ゼロ。低いほどコストを抑えられるが低すぎると「換金できないアプリ」と判断されて離脱される。ポイ活アプリ相場は30〜60%。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">OPEX（月次固定費）</span>
+            <span><span class="input-label-value" id="disp_OPEX">30000</span><span class="input-label-unit">円</span></span>
+          </div>
+          <input type="range" id="OPEX" min="100000" max="5000000" step="100000" value="100000" oninput="update()">
+          <div class="input-desc"><span class="tag tag-cost">固定費</span>コイン換金コストとは別にかかる毎月の運営コスト。サーバー代・開発保守・サポート費など。ユーザー数が増えても基本的に同額かかる固定費として計算している。損益分岐MAUの計算にも含まれる。</div>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <!-- D. チケット需給変数 -->
+      <div class="input-group">
+        <div class="input-group-title">D. チケット需給変数</div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">g_logbo（ログボ付与チケット）</span>
+            <span><span class="input-label-value" id="disp_g_logbo">10</span><span class="input-label-unit">枚/回</span></span>
+          </div>
+          <input type="range" id="g_logbo" min="1" max="100" step="1" value="10" oninput="update()">
+          <div class="input-desc"><span class="tag tag-ticket">チケット供給</span>毎日ログインしたユーザーに付与するチケット枚数。チケット自体は実費ゼロだが、多く配るほど参加量が増えコイン払い出しが増える間接コスト要因になる。需給バランスゲージが「供給過剰」に傾く場合はここを下げる。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">g_mission（ミッション付与）</span>
+            <span><span class="input-label-value" id="disp_g_mission">20</span><span class="input-label-unit">枚/回</span></span>
+          </div>
+          <input type="range" id="g_mission" min="0" max="200" step="5" value="20" oninput="update()">
+          <div class="input-desc"><span class="tag tag-ticket">チケット供給</span>ミッション（記事を読む・友達招待など）を達成したときに付与するチケット枚数。ログボより多めに設定することでエンゲージメント行動を促す設計が一般的。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">f_mission（ミッション月間回数）</span>
+            <span><span class="input-label-value" id="disp_f_mission">4</span><span class="input-label-unit">回/月</span></span>
+          </div>
+          <input type="range" id="f_mission" min="0" max="30" step="1" value="4" oninput="update()">
+          <div class="input-desc"><span class="tag tag-ticket">チケット供給</span>1ユーザーあたり月に何回ミッション達成の機会があるか。週1なら4回、毎日なら最大30回。g_mission×f_mission×受取率がミッション由来のチケット供給量になる。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">β（予測参加率）</span>
+            <span><span class="input-label-value" id="disp_beta">40</span><span class="input-label-unit">%</span></span>
+          </div>
+          <input type="range" id="beta" min="5" max="90" step="1" value="40" oninput="update()">
+          <div class="input-desc"><span class="tag tag-ticket">チケット需要</span>MAUのうち実際に予測市場でシェアを購入するユーザーの割合。チケット消費量＝β×MAU×k×s̄×M。高いほど市場が活発になるが需給バランスが「供給不足」に近づく。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">k（1市場あたり平均取引回数）</span>
+            <span><span class="input-label-value" id="disp_k">2</span><span class="input-label-unit">回</span></span>
+          </div>
+          <input type="range" id="k" min="1" max="10" step="1" value="2" oninput="update()">
+          <div class="input-desc"><span class="tag tag-ticket">チケット需要</span>参加ユーザー1人が1つの市場で何回シェアを購入するか。1回買って終わりならk=1。「様子を見て追加購入」するならk=2〜3。kが増えるほどチケット消費量と市場流動性が上がる。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">s̄（1回あたり平均ステーク）</span>
+            <span><span class="input-label-value" id="disp_s_avg">5</span><span class="input-label-unit">チケット</span></span>
+          </div>
+          <input type="range" id="s_avg" min="1" max="50" step="1" value="5" oninput="update()">
+          <div class="input-desc"><span class="tag tag-ticket">チケット需要</span>1回の取引で賭けるチケット枚数の平均。少額分散（s̄=1〜3）か大口賭け（s̄=10〜）かでチケット消費量と市場の価格変動が変わる。bとのバランスで「オッズがどれだけ動くか」が決まる。</div>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <!-- F. アクティブ広告（チケット付与型） -->
+      <div class="input-group">
+        <div class="input-group-title">F. アクティブ広告（チケット付与型）</div>
+
+        <div style="font-size:11px; color:var(--muted); font-weight:600; margin-bottom:8px;">📺 動画広告</div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">vid_rate（動画広告参加率）</span>
+            <span><span class="input-label-value" id="disp_vid_mau_rate">20</span><span class="input-label-unit">% of MAU</span></span>
+          </div>
+          <input type="range" id="vid_mau_rate" min="0" max="80" step="1" value="20" oninput="update()">
+          <div class="input-desc"><span class="tag tag-rev">収益連動</span>月に1回以上動画広告を視聴するMAU比率。動画はハードルが低いため参加率が高い。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">vid_freq（月間視聴回数）</span>
+            <span><span class="input-label-value" id="disp_vid_freq">10</span><span class="input-label-unit">回/月</span></span>
+          </div>
+          <input type="range" id="vid_freq" min="1" max="60" step="1" value="10" oninput="update()">
+          <div class="input-desc"><span class="tag tag-rev">収益連動</span>参加ユーザー1人が月に視聴する動画広告の本数。上限はUX設計による。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">vid_unit（1視聴の広告単価）</span>
+            <span><span class="input-label-value" id="disp_vid_unit">3.0</span><span class="input-label-unit">円/視聴</span></span>
+          </div>
+          <input type="range" id="vid_unit" min="0.01" max="1" step="0.01" value="0.1" oninput="update()">
+          <div class="input-desc"><span class="tag tag-rev">収益連動</span>1視聴あたり広告主から得られる単価（CPV）。日本のアプリ動画広告の相場は2〜5円。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">vid_margin（動画広告の事業者利益率）</span>
+            <span><span class="input-label-value" id="disp_vid_margin">10</span><span class="input-label-unit">%</span></span>
+          </div>
+          <input type="range" id="vid_margin" min="1" max="50" step="1" value="10" oninput="update()">
+          <div class="input-desc"><span class="tag tag-cost">実費直結</span>（広告収益 − ユーザー還元コスト）÷ 広告収益。動画はユーザー還元比率が高く利益率が低い。残り(1−margin)%が還元原資になる。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">vid_ticket（1視聴あたり付与チケット）</span>
+            <span><span class="input-label-value" id="disp_vid_ticket">2</span><span class="input-label-unit">枚/視聴</span></span>
+          </div>
+          <input type="range" id="vid_ticket" min="1" max="20" step="1" value="2" oninput="update()">
+          <div class="input-desc"><span class="tag tag-ticket">チケット供給</span>動画1本視聴でユーザーに付与するチケット枚数。この枚数がチケット供給量に直接加算される。</div>
+        </div>
+
+        <div style="font-size:11px; color:var(--muted); font-weight:600; margin-top:12px; margin-bottom:8px;">📦 案件広告（アプリDLなど）</div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">offer_rate（案件参加率）</span>
+            <span><span class="input-label-value" id="disp_offer_mau_rate">10</span><span class="input-label-unit">% of MAU</span></span>
+          </div>
+          <input type="range" id="offer_mau_rate" min="0" max="50" step="1" value="10" oninput="update()">
+          <div class="input-desc"><span class="tag tag-rev">収益連動</span>月に1件以上の案件（アプリDL・サービス登録など）を実施するMAU比率。ハードルが高いため参加率は低め。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">offer_freq（月間案件数）</span>
+            <span><span class="input-label-value" id="disp_offer_freq">3</span><span class="input-label-unit">件/月</span></span>
+          </div>
+          <input type="range" id="offer_freq" min="1" max="20" step="1" value="3" oninput="update()">
+          <div class="input-desc"><span class="tag tag-rev">収益連動</span>参加ユーザー1人が月にこなす案件数。単価が高い分、件数は少ない設計が一般的。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">offer_unit（1案件の広告単価）</span>
+            <span><span class="input-label-value" id="disp_offer_unit">200</span><span class="input-label-unit">円/件</span></span>
+          </div>
+          <input type="range" id="offer_unit" min="10" max="2000" step="10" value="200" oninput="update()">
+          <div class="input-desc"><span class="tag tag-rev">収益連動</span>1件あたり広告主から得られる単価（CPA）。アプリDL系は50〜500円、金融系は数千円が相場。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">offer_margin（案件広告の事業者利益率）</span>
+            <span><span class="input-label-value" id="disp_offer_margin">50</span><span class="input-label-unit">%</span></span>
+          </div>
+          <input type="range" id="offer_margin" min="10" max="80" step="1" value="50" oninput="update()">
+          <div class="input-desc"><span class="tag tag-cost">実費直結</span>案件広告の事業者利益率。動画より高い理由は、1件あたりのユーザー還元コストが相対的に低いため。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">offer_ticket（1案件あたり付与チケット）</span>
+            <span><span class="input-label-value" id="disp_offer_ticket">100</span><span class="input-label-unit">枚/件</span></span>
+          </div>
+          <input type="range" id="offer_ticket" min="10" max="100000" step="100" value="100" oninput="update()">
+          <div class="input-desc"><span class="tag tag-ticket">チケット供給</span>案件1件完了でユーザーに付与するチケット枚数。動画より単価が高いため多めに設定する。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">アクティブ広告 純収益（導出値）</span>
+            <span><span class="input-label-value" id="disp_active_net" style="color:var(--accent2)">—</span><span class="input-label-unit">円/月</span></span>
+          </div>
+          <div class="input-desc" style="margin-top:0"><span class="tag tag-rev">導出値</span>動画広告純収益 + 案件広告純収益。既存のARPU_ad収益（パッシブ）とは別に積み上がる収益源。</div>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <!-- E. 設定の保存・読み込み -->
+      <div class="save-section">
+        <div class="save-section-title">
+          <span>E. 設定の保存・読み込み</span>
+          <span class="save-count" id="save_count_label">0 / 10件</span>
+        </div>
+        <div class="save-input-row">
+          <input type="text" class="save-name-input" id="save_name_input" placeholder="名前を入力して保存（例：楽観シナリオ）" maxlength="20">
+          <button class="save-btn" id="save_exec_btn" onclick="saveCurrentSettings()">保存</button>
+        </div>
+        <div class="saves-list" id="saves_list">
+          <div class="saves-empty">保存された設定はありません</div>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <!-- G. ユーザー視点パラメータ -->
+      <div class="input-group">
+        <div class="input-group-title">G. ユーザー視点パラメータ</div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">user_login_days（月間ログイン日数）</span>
+            <span><span class="input-label-value" id="disp_user_login_days">9</span><span class="input-label-unit">日/月</span></span>
+          </div>
+          <input type="range" id="user_login_days" min="1" max="30" step="1" value="9" oninput="update()">
+          <div class="input-desc"><span class="tag tag-ticket">チケット供給</span>このユーザーが月に何日ログインするか。ログボはこの日数分だけ付与される。ミッション・動画・案件もこの日数で按分される。DAU_rate × 30 が集団平均の参考値。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">user_markets（月間参加市場数）</span>
+            <span><span class="input-label-value" id="disp_user_markets">10</span><span class="input-label-unit">市場</span></span>
+          </div>
+          <input type="range" id="user_markets" min="1" max="20" step="1" value="10" oninput="update()">
+          <div class="input-desc"><span class="tag tag-ticket">チケット需要</span>このユーザーが月に参加する市場の数。上限はM（月間開催市場数）に連動する。全市場に参加すればM=上限。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">user_vid_freq（月間動画視聴回数）</span>
+            <span><span class="input-label-value" id="disp_user_vid_freq">10</span><span class="input-label-unit">回/月</span></span>
+          </div>
+          <input type="range" id="user_vid_freq" min="0" max="1000" step="1" value="10" oninput="update()">
+          <div class="input-desc"><span class="tag tag-ticket">チケット供給</span>このユーザーが月に視聴する動画広告の本数。全体のvid_freqとは独立。1視聴あたりの付与チケットはF節のvid_ticketを参照する。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">user_offer_freq（月間案件実施回数）</span>
+            <span><span class="input-label-value" id="disp_user_offer_freq">3</span><span class="input-label-unit">件/月</span></span>
+          </div>
+          <input type="range" id="user_offer_freq" min="0" max="20" step="1" value="3" oninput="update()">
+          <div class="input-desc"><span class="tag tag-ticket">チケット供給</span>このユーザーが月にこなす案件数。全体のoffer_freqとは独立。1件あたりの付与チケットはF節のoffer_ticketを参照する。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">user_k（1市場あたり取引回数）</span>
+            <span><span class="input-label-value" id="disp_user_k">2</span><span class="input-label-unit">回</span></span>
+          </div>
+          <input type="range" id="user_k" min="1" max="10" step="1" value="2" oninput="update()">
+          <div class="input-desc"><span class="tag tag-ticket">チケット需要</span>このユーザーが1市場に何回シェアを購入するか。全体のkとは独立。ユーザー行動の違いを個別にシミュレートできる。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">user_s（1回あたり平均ステーク）</span>
+            <span><span class="input-label-value" id="disp_user_s">5</span><span class="input-label-unit">チケット</span></span>
+          </div>
+          <input type="range" id="user_s" min="0" max="1000" step="1" value="5" oninput="update()">
+          <div class="input-desc"><span class="tag tag-ticket">チケット需要</span>このユーザーが1回の取引で賭けるチケット枚数の平均。全体のs̄とは独立。強気ユーザー（大口）と慎重ユーザー（少額）の違いを確認できる。</div>
+        </div>
+
+        <div class="input-row">
+          <div class="input-label">
+            <span class="input-label-text">user_win_rate（予測勝率）</span>
+            <span><span class="input-label-value" id="disp_user_win_rate">50</span><span class="input-label-unit">%</span></span>
+          </div>
+          <input type="range" id="user_win_rate" min="5" max="80" step="1" value="50" oninput="update()">
+          <div class="input-desc"><span class="tag tag-coin">コイン収益</span>予測が的中する確率。ランダム選択の場合は 1/N（N=2なら50%、N=3なら33%）。予測精度が高いユーザーはここを上げて期待値を確認できる。</div>
+        </div>
+      </div>
+
+      <button class="reset-btn" onclick="applyPreset('std')">標準構成にリセット</button>
+    </div>
+
+    <!-- ===== 出力パネル ===== -->
+    <div class="output-panel">
+
+      <!-- 月次P&L -->
+      <div class="result-card">
+        <div class="result-header green">月次P&L サマリー</div>
+        <div class="result-body">
+          <div class="kpi-grid four">
+            <div class="kpi-card">
+              <div class="kpi-label">MAU</div>
+              <div class="kpi-value kpi-blue" id="out_MAU">5,000</div>
+              <div class="kpi-unit">人</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">月次総収益</div>
+              <div class="kpi-value kpi-green" id="out_revenue">50,000</div>
+              <div class="kpi-unit">円（パッシブ+アクティブ）</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">月次換金コスト</div>
+              <div class="kpi-value kpi-red" id="out_cost">10,000</div>
+              <div class="kpi-unit">円</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">OPEX</div>
+              <div class="kpi-value kpi-yellow" id="out_opex">30,000</div>
+              <div class="kpi-unit">円</div>
+            </div>
+          </div>
+
+          <!-- バーチャート -->
+          <div class="chart-area">
+            <div class="bar-chart">
+              <div class="bar-group">
+                <div class="bar" id="bar_revenue" style="height:100px; background: var(--green);">
+                  <div class="bar-value" style="color:var(--green);" id="bar_val_revenue">50,000</div>
+                </div>
+                <div class="bar-label">広告収益</div>
+              </div>
+              <div class="bar-group">
+                <div class="bar" id="bar_cost" style="height:40px; background: var(--red);">
+                  <div class="bar-value" style="color:var(--red);" id="bar_val_cost">10,000</div>
+                </div>
+                <div class="bar-label">換金コスト</div>
+              </div>
+              <div class="bar-group">
+                <div class="bar" id="bar_opex" style="height:60px; background: var(--yellow);">
+                  <div class="bar-value" style="color:var(--yellow);" id="bar_val_opex">30,000</div>
+                </div>
+                <div class="bar-label">OPEX</div>
+              </div>
+              <div class="bar-group">
+                <div class="bar" id="bar_pl" style="height:20px; background: var(--green);">
+                  <div class="bar-value" style="color:var(--green);" id="bar_val_pl">10,000</div>
+                </div>
+                <div class="bar-label">営業損益</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 標準 vs 最大損失 比較表 -->
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px;">
+
+            <!-- 標準シナリオ -->
+            <div class="pl-verdict profit" id="pl_verdict" style="margin-top:0;">
+              <div style="font-size:10px; letter-spacing:1px; opacity:0.7; margin-bottom:6px;">📊 標準シナリオ（現在の設定値）</div>
+              <div id="pl_verdict_text" style="font-size:16px;">月次営業利益：+0円</div>
+              <div style="margin-top:8px; display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; font-size:11px; text-align:center;">
+                <div><div style="color:var(--muted);">収益</div><div id="pl_std_rev" style="font-weight:700;">—</div></div>
+                <div><div style="color:var(--muted);">コスト</div><div id="pl_std_cost" style="font-weight:700;">—</div></div>
+                <div><div style="color:var(--muted);">OPEX</div><div id="pl_std_opex" style="font-weight:700;">—</div></div>
+              </div>
+              <div class="sub" id="pl_verdict_sub" style="margin-top:6px;">—</div>
+            </div>
+
+            <!-- 最大損失シナリオ -->
+            <div class="pl-verdict loss" id="pl_worst" style="margin-top:0;">
+              <div style="font-size:10px; letter-spacing:1px; opacity:0.7; margin-bottom:6px;">⚠️ 最大損失シナリオ（P_coin_max・R=100%・収益最小）</div>
+              <div id="pl_worst_text" style="font-size:16px;">最大損失：−0円</div>
+              <div style="margin-top:8px; display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; font-size:11px; text-align:center;">
+                <div><div style="color:var(--muted);">収益</div><div id="pl_worst_rev" style="font-weight:700;">—</div></div>
+                <div><div style="color:var(--muted);">MAX コスト</div><div id="pl_worst_cost" style="font-weight:700;">—</div></div>
+                <div><div style="color:var(--muted);">OPEX</div><div id="pl_worst_opex" style="font-weight:700;">—</div></div>
+              </div>
+              <div class="sub" id="pl_worst_sub" style="margin-top:6px;">—</div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- アクティブ広告収益 -->
+      <div class="result-card">
+        <div class="result-header blue">アクティブ広告収益（チケット付与型）</div>
+        <div class="result-body">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px;">
+            <!-- 動画広告 -->
+            <div style="background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:14px;">
+              <div style="font-size:11px; color:var(--muted); font-weight:700; margin-bottom:10px;">📺 動画広告</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <div style="text-align:center;">
+                  <div style="font-size:10px; color:var(--muted); margin-bottom:3px;">参加者数</div>
+                  <div style="font-size:15px; font-weight:800; color:var(--blue); font-family:'Courier New',monospace;" id="out_vid_participants">—</div>
+                  <div style="font-size:10px; color:var(--muted);">人</div>
+                </div>
+                <div style="text-align:center;">
+                  <div style="font-size:10px; color:var(--muted); margin-bottom:3px;">粗収益</div>
+                  <div style="font-size:15px; font-weight:800; color:var(--muted); font-family:'Courier New',monospace;" id="out_vid_gross">—</div>
+                  <div style="font-size:10px; color:var(--muted);">円</div>
+                </div>
+                <div style="text-align:center;">
+                  <div style="font-size:10px; color:var(--muted); margin-bottom:3px;">純収益（margin%）</div>
+                  <div style="font-size:15px; font-weight:800; color:var(--green); font-family:'Courier New',monospace;" id="out_vid_net">—</div>
+                  <div style="font-size:10px; color:var(--muted);">円</div>
+                </div>
+                <div style="text-align:center;">
+                  <div style="font-size:10px; color:var(--muted); margin-bottom:3px;">付与チケット</div>
+                  <div style="font-size:15px; font-weight:800; color:var(--ticket); font-family:'Courier New',monospace;" id="out_vid_ticket_total">—</div>
+                  <div style="font-size:10px; color:var(--muted);">枚/月</div>
+                </div>
+              </div>
+            </div>
+            <!-- 案件広告 -->
+            <div style="background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:14px;">
+              <div style="font-size:11px; color:var(--muted); font-weight:700; margin-bottom:10px;">📦 案件広告</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <div style="text-align:center;">
+                  <div style="font-size:10px; color:var(--muted); margin-bottom:3px;">参加者数</div>
+                  <div style="font-size:15px; font-weight:800; color:var(--blue); font-family:'Courier New',monospace;" id="out_offer_participants">—</div>
+                  <div style="font-size:10px; color:var(--muted);">人</div>
+                </div>
+                <div style="text-align:center;">
+                  <div style="font-size:10px; color:var(--muted); margin-bottom:3px;">粗収益</div>
+                  <div style="font-size:15px; font-weight:800; color:var(--muted); font-family:'Courier New',monospace;" id="out_offer_gross">—</div>
+                  <div style="font-size:10px; color:var(--muted);">円</div>
+                </div>
+                <div style="text-align:center;">
+                  <div style="font-size:10px; color:var(--muted); margin-bottom:3px;">純収益（margin%）</div>
+                  <div style="font-size:15px; font-weight:800; color:var(--green); font-family:'Courier New',monospace;" id="out_offer_net">—</div>
+                  <div style="font-size:10px; color:var(--muted);">円</div>
+                </div>
+                <div style="text-align:center;">
+                  <div style="font-size:10px; color:var(--muted); margin-bottom:3px;">付与チケット</div>
+                  <div style="font-size:15px; font-weight:800; color:var(--ticket); font-family:'Courier New',monospace;" id="out_offer_ticket_total">—</div>
+                  <div style="font-size:10px; color:var(--muted);">枚/月</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">アクティブ広告 合計純収益</div>
+              <div class="kpi-value kpi-green" id="out_active_net">—</div>
+              <div class="kpi-unit">円/月</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">パッシブ広告収益</div>
+              <div class="kpi-value kpi-blue" id="out_passive_rev">—</div>
+              <div class="kpi-unit">円/月（ARPU_ad × MAU）</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">総収益合計</div>
+              <div class="kpi-value kpi-green" id="out_total_revenue_kpi">—</div>
+              <div class="kpi-unit">円/月</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ユーザー視点 -->
+      <div class="result-card">
+        <div class="result-header purple">ユーザー1人あたりの月次期待値</div>
+        <div class="result-body">
+
+          <!-- チケット収支 -->
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px;">
+
+            <!-- チケット獲得内訳 -->
+            <div style="background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:14px;">
+              <div style="font-size:11px; color:var(--ticket); font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:10px;">📥 チケット獲得（月間）</div>
+              <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">月間ログイン日数：<span style="color:var(--text); font-weight:700;" id="u_login_days">—</span> 日　<span style="font-size:10px;">（DAU平均：<span id="u_dau_ref">—</span>日）</span></div>
+              <div style="display:flex; flex-direction:column; gap:5px;">
+                <div style="display:flex; justify-content:space-between; font-size:12px; padding:4px 0; border-bottom:1px solid var(--border);">
+                  <span style="color:var(--muted);">📅 ログボ（<span id="u_login_days2" style="display:none"></span>日分）</span>
+                  <span style="font-weight:700; color:var(--ticket); font-family:'Courier New',monospace;" id="u_tk_logbo">—</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:12px; padding:4px 0; border-bottom:1px solid var(--border);">
+                  <span style="color:var(--muted);">🎯 ミッション</span>
+                  <span style="font-weight:700; color:var(--ticket); font-family:'Courier New',monospace;" id="u_tk_mission">—</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:12px; padding:4px 0; border-bottom:1px solid var(--border);">
+                  <span style="color:var(--muted);">📺 動画広告</span>
+                  <span style="font-weight:700; color:var(--ticket); font-family:'Courier New',monospace;" id="u_tk_vid">—</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:12px; padding:4px 0; border-bottom:1px solid var(--border);">
+                  <span style="color:var(--muted);">📦 案件広告</span>
+                  <span style="font-weight:700; color:var(--ticket); font-family:'Courier New',monospace;" id="u_tk_offer">—</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:13px; padding:6px 0; margin-top:2px;">
+                  <span style="color:var(--text); font-weight:700;">合計獲得</span>
+                  <span style="font-weight:800; color:var(--ticket); font-family:'Courier New',monospace;" id="u_tk_in">—</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- チケット消費 & 残高 -->
+            <div style="background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:14px;">
+              <div style="font-size:11px; color:var(--blue); font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:10px;">📤 チケット消費 & 残高</div>
+              <div style="display:flex; flex-direction:column; gap:5px;">
+                <div style="display:flex; justify-content:space-between; font-size:12px; padding:4px 0; border-bottom:1px solid var(--border);">
+                  <span style="color:var(--muted);">参加市場数</span>
+                  <span style="font-weight:700; color:var(--text); font-family:'Courier New',monospace;"><span id="u_markets_joined">—</span> 市場</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:12px; padding:4px 0; border-bottom:1px solid var(--border);">
+                  <span style="color:var(--muted);">1市場あたり（k × s̄）</span>
+                  <span style="font-weight:700; color:var(--text); font-family:'Courier New',monospace;" id="u_tk_per_mkt_disp">—</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:13px; padding:6px 0; border-bottom:1px solid var(--border);">
+                  <span style="color:var(--text); font-weight:700;">消費チケット計</span>
+                  <span style="font-weight:800; color:var(--blue); font-family:'Courier New',monospace;" id="u_tk_used">—</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:16px; font-weight:800; padding:10px 0 4px;">
+                  <span style="color:var(--text);">残チケット</span>
+                  <span style="font-family:'Courier New',monospace;" id="u_tk_balance">—</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- コイン期待値 -->
+          <div style="background:rgba(154,114,0,0.06); border:1px solid rgba(154,114,0,0.25); border-radius:10px; padding:14px; margin-bottom:14px;">
+            <div style="font-size:11px; color:var(--coin); font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:12px;">💰 コイン期待値（予測市場）</div>
+            <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+              勝率 <span style="color:var(--text); font-weight:700;" id="u_win_rate_disp">—</span>% ×
+              k×s̄ チケット ×
+              r_per_ticket =
+              <span style="color:var(--coin); font-weight:700;" id="u_coin_per_mkt">—</span> コイン/市場
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; text-align:center;">
+              <div>
+                <div style="font-size:10px; color:var(--muted); margin-bottom:4px;">月間コイン期待値</div>
+                <div style="font-size:22px; font-weight:800; color:var(--coin); font-family:'Courier New',monospace;" id="u_coins">—</div>
+                <div style="font-size:10px; color:var(--muted);">コイン/月</div>
+              </div>
+              <div>
+                <div style="font-size:10px; color:var(--muted); margin-bottom:4px;">換金期待値</div>
+                <div style="font-size:22px; font-weight:800; color:var(--green); font-family:'Courier New',monospace;" id="u_yen">—</div>
+                <div style="font-size:10px; color:var(--muted);">円/月（× yen_per_coin）</div>
+              </div>
+              <div>
+                <div style="font-size:10px; color:var(--muted); margin-bottom:4px;">ROI（コイン/チケット）</div>
+                <div style="font-size:22px; font-weight:800; font-family:'Courier New',monospace;" id="u_roi">—</div>
+                <div style="font-size:10px; color:var(--muted);">r_per_ticket と比較</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 損益分岐点 -->
+      <div class="result-card">
+        <div class="result-header purple">損益分岐点分析</div>
+        <div class="result-body">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">必要ARPU_ad</div>
+              <div class="kpi-value kpi-accent" id="out_be_arpu">2.0</div>
+              <div class="kpi-unit">円/MAU/月</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">損益分岐MAU</div>
+              <div class="kpi-value kpi-accent" id="out_be_mau">1,000</div>
+              <div class="kpi-unit">人（OPEX込み）</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">現在のARPUマージン</div>
+              <div class="kpi-value" id="out_arpu_margin">+8.0</div>
+              <div class="kpi-unit">円（余裕度）</div>
+            </div>
+          </div>
+
+          <div style="margin-top: 16px;">
+            <div style="font-size: 12px; color: var(--muted); margin-bottom: 8px;">MAU別 必要ARPU_ad（現在設定のP_coin / R_redeem / M）</div>
+            <table class="be-table">
+              <thead>
+                <tr>
+                  <th>MAU</th>
+                  <th>換金コスト/MAU</th>
+                  <th>OPEX/MAU</th>
+                  <th>必要ARPU_ad</th>
+                  <th>判定</th>
+                </tr>
+              </thead>
+              <tbody id="be_table_body">
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 感度分析 -->
+      <div class="result-card">
+        <div class="result-header blue">感度分析（現在値を基準に各変数を2倍にした場合）</div>
+        <div class="result-body">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div>
+              <div style="font-size: 12px; color: var(--muted); margin-bottom: 10px;">月次換金コストへの影響</div>
+              <div id="sens_cost"></div>
+            </div>
+            <div>
+              <div style="font-size: 12px; color: var(--muted); margin-bottom: 10px;">月次営業損益への影響</div>
+              <div id="sens_pl"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- チケット需給 -->
+      <div class="result-card">
+        <div class="result-header ticket">チケット需給バランス</div>
+        <div class="result-body">
+          <div class="kpi-grid four">
+            <div class="kpi-card">
+              <div class="kpi-label">月次チケット供給</div>
+              <div class="kpi-value kpi-ticket" id="out_t_supply">0</div>
+              <div class="kpi-unit">枚</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">月次チケット需要</div>
+              <div class="kpi-value kpi-blue" id="out_t_demand">0</div>
+              <div class="kpi-unit">枚</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">需給比率</div>
+              <div class="kpi-value" id="out_t_ratio">0.00</div>
+              <div class="kpi-unit">（0.3〜0.7が健全）</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">n（市場あたり推定取引量）</div>
+              <div class="kpi-value kpi-accent" id="out_n_per_market">0</div>
+              <div class="kpi-unit">チケット/市場</div>
+            </div>
+          </div>
+
+          <!-- LS-LMSR パラメータ詳細 -->
+          <div style="margin-top:16px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:14px 16px;">
+            <div style="font-size:11px; color:var(--accent); letter-spacing:1px; text-transform:uppercase; font-weight:700; margin-bottom:12px;">LS-LMSR 動的パラメータ（本来の式）</div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px;">
+              <div style="text-align:center;">
+                <div style="font-size:10px; color:var(--muted); margin-bottom:4px;">α（設定値）</div>
+                <div style="font-size:18px; font-weight:800; color:var(--accent2); font-family:'Courier New',monospace;" id="out_alpha_val">0.005</div>
+              </div>
+              <div style="text-align:center;">
+                <div style="font-size:10px; color:var(--muted); margin-bottom:4px;">b = α × n（導出値）</div>
+                <div style="font-size:18px; font-weight:800; color:var(--accent2); font-family:'Courier New',monospace;" id="out_b_dynamic">—</div>
+                <div style="font-size:10px; color:var(--muted);">チケット</div>
+              </div>
+              <div style="text-align:center;">
+                <div style="font-size:10px; color:var(--muted); margin-bottom:4px;">最大損失/市場 = b×ln(N)</div>
+                <div style="font-size:18px; font-weight:800; color:var(--accent); font-family:'Courier New',monospace;" id="out_lmsr_loss">—</div>
+                <div style="font-size:10px; color:var(--muted);">チケット</div>
+              </div>
+            </div>
+            <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+              <div style="font-size:12px; color:var(--muted);">月次最大損失合計（M × b × ln(N)）</div>
+              <div style="font-size:16px; font-weight:800; color:var(--accent); font-family:'Courier New',monospace;" id="out_lmsr_loss_monthly">—</div>
+              <div style="font-size:11px; color:var(--muted);">チケット/月</div>
+            </div>
+            <div style="margin-top:8px; font-size:11px; color:var(--muted); line-height:1.6;">
+              ※ 損失はチケット単位（実費ゼロ）。取引量nが増えるほどbも大きくなり、市場が自然に安定するのがLS-LSMRの特徴。コイン換金コストへの直接影響はない。
+            </div>
+          </div>
+
+          <div class="gauge-container">
+            <div style="font-size: 12px; color: var(--muted); margin-bottom: 6px;">チケット需給バランスゲージ</div>
+            <div class="gauge-bar-bg">
+              <div class="gauge-zone" style="left: 30%;"></div>
+              <div class="gauge-zone" style="left: 70%;"></div>
+              <div class="gauge-bar" id="gauge_bar" style="width: 50%; background: var(--green);"></div>
+            </div>
+            <div class="gauge-labels">
+              <span>0（供給過剰）</span>
+              <span>0.3</span>
+              <span>0.7</span>
+              <span>1.0+（供給不足）</span>
+            </div>
+            <div style="text-align: center; margin-top: 8px; font-size: 13px;" id="gauge_text">健全ゾーン</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- コイン換金コスト上限 -->
+      <div class="result-card">
+        <div class="result-header yellow">コスト上限・安全マージン</div>
+        <div class="result-body">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">最大コイン払い出し</div>
+              <div class="kpi-value kpi-coin" id="out_max_coin">0</div>
+              <div class="kpi-unit">コイン/月</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">最大換金コスト（R=100%）</div>
+              <div class="kpi-value kpi-red" id="out_max_cost">0</div>
+              <div class="kpi-unit">円/月</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">広告収益に対する<br>最大コスト比率</div>
+              <div class="kpi-value" id="out_cost_ratio">0</div>
+              <div class="kpi-unit">%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<footer>
+  予測市場プロジェクト ／ LS-LMSR収支シミュレーター（インタラクティブ版） ／ 2026-03-31 作成
+</footer>
+
+<script>
+// ===== ユーティリティ =====
+function fmt(n) {
+  return n.toLocaleString('ja-JP');
+}
+function fmtD(n, d) {
+  return n.toFixed(d);
+}
+function getVal(id) {
+  return parseFloat(document.getElementById(id).value);
+}
+
+// ===== プリセット =====
+const presets = {
+  min:  { r_per_ticket: 0.5, P_coin_min: 200,  P_coin_max: 10000,  M: 5,  yen_per_coin: 1, R_redeem: 30, U: 10000, MAU_rate: 50, ARPU_base: 5,  gamma: 0.5, OPEX: 30000 },
+  std:  { r_per_ticket: 1.0, P_coin_min: 500,  P_coin_max: 50000,  M: 10, yen_per_coin: 1, R_redeem: 50, U: 10000, MAU_rate: 50, ARPU_base: 5,  gamma: 0.5, OPEX: 30000 },
+  max:  { r_per_ticket: 2.0, P_coin_min: 2000, P_coin_max: 200000, M: 20, yen_per_coin: 1, R_redeem: 70, U: 10000, MAU_rate: 50, ARPU_base: 5,  gamma: 0.5, OPEX: 30000 },
+};
+
+function applyPreset(name) {
+  const p = presets[name];
+  Object.keys(p).forEach(k => {
+    const el = document.getElementById(k);
+    if (el) el.value = p[k];
+  });
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  update();
+}
+
+// ===== メイン計算 =====
+function update() {
+  // 入力値取得
+  const r_per_ticket = getVal('r_per_ticket');
+  const P_coin_min = getVal('P_coin_min');
+  const P_coin_max = getVal('P_coin_max');
+  const M = getVal('M');
+  const yen_per_coin = getVal('yen_per_coin');
+  const alpha = getVal('alpha');
+  const N = getVal('N');
+  const U = getVal('U');
+  const MAU_rate = getVal('MAU_rate') / 100;
+  const DAU_rate = getVal('DAU_rate') / 100;
+  const ARPU_base = getVal('ARPU_base');
+  const gamma     = getVal('gamma');
+  const R_redeem = getVal('R_redeem') / 100;
+  const OPEX = getVal('OPEX');
+  const g_logbo = getVal('g_logbo');
+  const g_mission = getVal('g_mission');
+  const f_mission = getVal('f_mission');
+  const beta = getVal('beta') / 100;
+  const k = getVal('k');
+  const s_avg = getVal('s_avg');
+
+  // アクティブ広告変数
+  const vid_mau_rate_pct = getVal('vid_mau_rate');
+  const vid_mau_rate = vid_mau_rate_pct / 100;
+  const vid_freq = getVal('vid_freq');
+  const vid_unit = getVal('vid_unit');
+  const vid_margin_pct = getVal('vid_margin');
+  const vid_margin = vid_margin_pct / 100;
+  const vid_ticket_per = getVal('vid_ticket');
+
+  const offer_mau_rate_pct = getVal('offer_mau_rate');
+  const offer_mau_rate = offer_mau_rate_pct / 100;
+  const offer_freq = getVal('offer_freq');
+  const offer_unit = getVal('offer_unit');
+  const offer_margin_pct = getVal('offer_margin');
+  const offer_margin = offer_margin_pct / 100;
+  const offer_ticket_per = getVal('offer_ticket');
+
+  // 表示値更新
+  document.getElementById('disp_r_per_ticket').textContent = r_per_ticket.toFixed(1);
+  document.getElementById('disp_P_coin_min').textContent = fmt(P_coin_min);
+  document.getElementById('disp_P_coin_max').textContent = fmt(P_coin_max);
+  document.getElementById('disp_M').textContent = M;
+  document.getElementById('disp_yen_per_coin').textContent = fmtD(yen_per_coin, 1);
+  document.getElementById('disp_alpha').textContent = alpha.toFixed(3);
+  document.getElementById('disp_N').textContent = N;
+  document.getElementById('disp_U').textContent = fmt(U);
+  document.getElementById('disp_MAU_rate').textContent = Math.round(MAU_rate * 100);
+  document.getElementById('disp_DAU_rate').textContent = Math.round(DAU_rate * 100);
+  document.getElementById('disp_ARPU_base').textContent = fmtD(ARPU_base, 1);
+  document.getElementById('disp_gamma').textContent = fmtD(gamma, 1);
+  document.getElementById('disp_R_redeem').textContent = Math.round(R_redeem * 100);
+  document.getElementById('disp_OPEX').textContent = fmt(OPEX);
+  document.getElementById('disp_g_logbo').textContent = g_logbo;
+  document.getElementById('disp_g_mission').textContent = g_mission;
+  document.getElementById('disp_f_mission').textContent = f_mission;
+  document.getElementById('disp_beta').textContent = Math.round(beta * 100);
+  document.getElementById('disp_k').textContent = k;
+  document.getElementById('disp_s_avg').textContent = s_avg;
+  document.getElementById('disp_vid_mau_rate').textContent = vid_mau_rate_pct;
+  document.getElementById('disp_vid_freq').textContent = vid_freq;
+  document.getElementById('disp_vid_unit').textContent = fmtD(vid_unit, 1);
+  document.getElementById('disp_vid_margin').textContent = vid_margin_pct;
+  document.getElementById('disp_vid_ticket').textContent = vid_ticket_per;
+  document.getElementById('disp_offer_mau_rate').textContent = offer_mau_rate_pct;
+  document.getElementById('disp_offer_freq').textContent = offer_freq;
+  document.getElementById('disp_offer_unit').textContent = fmt(offer_unit);
+  document.getElementById('disp_offer_margin').textContent = offer_margin_pct;
+  document.getElementById('disp_offer_ticket').textContent = offer_ticket_per;
+
+  // ユーザー視点変数
+  const dau_default = Math.round(DAU_rate * 30);
+  document.getElementById('user_login_days').placeholder = dau_default;
+  const user_login_days = getVal('user_login_days');
+  document.getElementById('disp_user_login_days').textContent = user_login_days;
+
+  const userMarketsSlider = document.getElementById('user_markets');
+  userMarketsSlider.max = getVal('M');
+  const user_markets_joined = Math.min(getVal('user_markets'), getVal('M'));
+  const user_vid_freq   = getVal('user_vid_freq');
+  const user_offer_freq = getVal('user_offer_freq');
+  document.getElementById('disp_user_vid_freq').textContent   = user_vid_freq;
+  document.getElementById('disp_user_offer_freq').textContent = user_offer_freq;
+  const user_k = getVal('user_k');
+  const user_s = getVal('user_s');
+  const user_win_rate = getVal('user_win_rate') / 100;
+  document.getElementById('disp_user_markets').textContent = user_markets_joined;
+  document.getElementById('disp_user_k').textContent = user_k;
+  document.getElementById('disp_user_s').textContent = user_s;
+  document.getElementById('disp_user_win_rate').textContent = Math.round(user_win_rate * 100);
+
+  // ===== 計算 =====
+  const MAU = Math.round(U * MAU_rate);
+  const DAU = Math.round(MAU * DAU_rate);
+
+  // ARPU_ad を β 連動で動的計算
+  const ARPU_ad = ARPU_base * (1 + gamma * beta);
+  document.getElementById('disp_ARPU_ad').textContent = fmtD(ARPU_ad, 2);
+
+  const revenue = ARPU_ad * MAU; // パッシブ広告収益（ARPU_ad × MAU）
+
+  // ===== アクティブ広告収益計算 =====
+  const vid_participants = Math.round(vid_mau_rate * MAU);
+  const vid_gross = vid_participants * vid_freq * vid_unit;
+  const vid_net = vid_gross * vid_margin;
+  const T_supply_vid = vid_participants * vid_freq * vid_ticket_per;
+
+  const offer_participants = Math.round(offer_mau_rate * MAU);
+  const offer_gross = offer_participants * offer_freq * offer_unit;
+  const offer_net = offer_gross * offer_margin;
+  const T_supply_offer = offer_participants * offer_freq * offer_ticket_per;
+
+  const active_net = vid_net + offer_net;
+  const total_revenue = revenue + active_net; // 総収益（パッシブ + アクティブ）
+
+  // P_coin 自動計算（clampモデル）
+  // n_per_market = 1市場あたりの総賭けチケット数（b計算と同じ変数）
+  // ※ここでは先行計算（b_dynamicより前に必要なためMAU確定後に置く）
+  const n_pm_early = beta * MAU * k * s_avg;
+  // P_coin = n × 0.5（勝率）× r_per_ticket
+  const P_coin_raw = n_pm_early * 0.5 * r_per_ticket;
+  const P_coin = Math.max(P_coin_min, Math.min(P_coin_max, P_coin_raw));
+  // 制約ステータス判定
+  let p_status = '自然値';
+  let p_status_color = 'var(--green)';
+  if (P_coin_raw < P_coin_min) { p_status = '下限適用'; p_status_color = 'var(--yellow)'; }
+  else if (P_coin_raw > P_coin_max) { p_status = '上限適用'; p_status_color = 'var(--red)'; }
+  // パネルに導出P_coinを反映
+  document.getElementById('disp_P_coin').textContent = fmt(Math.round(P_coin));
+  document.getElementById('disp_P_coin_status').textContent = p_status;
+  document.getElementById('disp_P_coin_status').style.color = p_status_color;
+
+  const totalCoinPayout = M * P_coin;
+  const redeemCost = totalCoinPayout * yen_per_coin * R_redeem;
+  const pl = total_revenue - redeemCost - OPEX; // total_revenue（パッシブ+アクティブ）ベース
+
+  // 損益分岐
+  const be_arpu_coin = (M * P_coin * yen_per_coin * R_redeem) / (MAU || 1);
+  const be_arpu_total = be_arpu_coin + OPEX / (MAU || 1);
+  const total_arpu = (total_revenue / (MAU || 1));
+  const arpu_margin = total_arpu - be_arpu_total; // 実効ARPUベースに変更
+  const be_mau = (redeemCost + OPEX) / (total_arpu || 1); // 実効ARPUで分岐点計算
+
+  // チケット需給
+  const T_supply_logbo = g_logbo * 30 * DAU_rate * U;
+  const T_supply_mission = g_mission * f_mission * 0.3 * U; // ミッション受取率30%想定
+  const T_supply = T_supply_logbo + T_supply_mission + T_supply_vid + T_supply_offer; // アクティブ広告由来を加算
+  const T_demand = beta * MAU * k * s_avg * M;
+  const t_ratio = T_supply > 0 ? T_demand / T_supply : 0;
+
+  // LS-LMSR本来の動的b計算
+  // n_per_market = 1市場あたりの推定総取引チケット数
+  const n_per_market = (beta * MAU * k * s_avg);
+  // b = α × n（LS-LSMRの流動性パラメータは取引量に連動）
+  const b_dynamic = alpha * n_per_market;
+  // 導出bをパネルに反映
+  document.getElementById('disp_b').textContent = b_dynamic > 0 ? fmt(Math.round(b_dynamic)) : '—';
+
+  // LS-LMSR最大損失（本来の式：α × n × ln(N)、チケット単位）
+  const lmsr_loss = b_dynamic * Math.log(N);
+  const lmsr_loss_monthly = M * lmsr_loss;
+
+  // ===== ユーザー視点計算 =====
+  const u_login_days    = user_login_days; // スライダー値を使用
+  const u_tk_logbo      = g_logbo * u_login_days;
+  const u_tk_mission    = g_mission * f_mission * (u_login_days / 30);
+  const u_tk_vid        = user_vid_freq * vid_ticket_per;
+  const u_tk_offer      = user_offer_freq * offer_ticket_per;
+  const u_tk_in         = u_tk_logbo + u_tk_mission + u_tk_vid + u_tk_offer;
+  const u_tk_used       = user_markets_joined * user_k * user_s;
+  const u_tk_balance    = u_tk_in - u_tk_used;
+  const u_coins         = user_markets_joined * user_win_rate * user_k * user_s * r_per_ticket;
+  const u_yen           = u_coins * yen_per_coin;
+  const u_coin_per_mkt  = user_win_rate * user_k * user_s * r_per_ticket;
+
+  // 最大コスト
+  const max_coin = M * P_coin;
+  const max_cost = max_coin * yen_per_coin;
+  const cost_ratio = total_revenue > 0 ? (max_cost / total_revenue) * 100 : Infinity;
+
+  // ===== KPI表示 =====
+  document.getElementById('out_MAU').textContent = fmt(MAU);
+  document.getElementById('out_revenue').textContent = fmt(Math.round(total_revenue)); // 総収益表示
+  document.getElementById('out_cost').textContent = fmt(Math.round(redeemCost));
+  document.getElementById('out_opex').textContent = fmt(Math.round(OPEX));
+
+  // アクティブ広告収益 表示
+  document.getElementById('out_vid_participants').textContent = fmt(vid_participants);
+  document.getElementById('out_vid_gross').textContent = fmt(Math.round(vid_gross));
+  document.getElementById('out_vid_net').textContent = fmt(Math.round(vid_net));
+  document.getElementById('out_vid_ticket_total').textContent = fmt(Math.round(T_supply_vid));
+  document.getElementById('out_offer_participants').textContent = fmt(offer_participants);
+  document.getElementById('out_offer_gross').textContent = fmt(Math.round(offer_gross));
+  document.getElementById('out_offer_net').textContent = fmt(Math.round(offer_net));
+  document.getElementById('out_offer_ticket_total').textContent = fmt(Math.round(T_supply_offer));
+  document.getElementById('out_active_net').textContent = fmt(Math.round(active_net));
+  document.getElementById('out_passive_rev').textContent = fmt(Math.round(revenue));
+  document.getElementById('out_total_revenue_kpi').textContent = fmt(Math.round(total_revenue));
+  document.getElementById('disp_active_net').textContent = fmt(Math.round(active_net));
+
+  // ユーザー視点 表示
+  document.getElementById('u_login_days').textContent    = u_login_days;
+  document.getElementById('u_dau_ref').textContent       = dau_default;
+  document.getElementById('u_tk_logbo').textContent      = fmt(u_tk_logbo);
+  document.getElementById('u_tk_mission').textContent    = fmt(u_tk_mission);
+  document.getElementById('u_tk_vid').textContent        = fmt(u_tk_vid);
+  document.getElementById('u_tk_offer').textContent      = fmt(u_tk_offer);
+  document.getElementById('u_tk_in').textContent         = fmt(u_tk_in);
+  document.getElementById('u_tk_used').textContent       = fmt(u_tk_used);
+  const balEl = document.getElementById('u_tk_balance');
+  balEl.textContent = (u_tk_balance >= 0 ? '+' : '') + fmt(u_tk_balance);
+  balEl.style.color = u_tk_balance >= 0 ? 'var(--green)' : 'var(--red)';
+  document.getElementById('u_markets_joined').textContent = user_markets_joined;
+  document.getElementById('u_tk_per_mkt_disp').textContent = fmt(user_k * user_s) + '枚';
+  document.getElementById('u_win_rate_disp').textContent  = Math.round(user_win_rate * 100);
+  document.getElementById('u_coin_per_mkt').textContent   = fmtD(u_coin_per_mkt, 1);
+  document.getElementById('u_coins').textContent          = fmtD(u_coins, 1);
+  document.getElementById('u_yen').textContent            = fmtD(u_yen, 1);
+  const roiEl = document.getElementById('u_roi');
+  const roi = u_tk_used > 0 ? u_coins / u_tk_used : 0;
+  roiEl.textContent = fmtD(roi, 2);
+  roiEl.style.color = roi >= r_per_ticket ? 'var(--green)' : 'var(--red)';
+
+  // バーチャート
+  const maxVal = Math.max(total_revenue, redeemCost, OPEX, Math.abs(pl), 1);
+  const scale = 140 / maxVal;
+  setBar('bar_revenue', total_revenue, scale, 'var(--green)', fmt(Math.round(total_revenue)));
+  setBar('bar_cost', redeemCost, scale, 'var(--red)', fmt(Math.round(redeemCost)));
+  setBar('bar_opex', OPEX, scale, 'var(--yellow)', fmt(Math.round(OPEX)));
+  setBar('bar_pl', Math.abs(pl), scale, pl >= 0 ? 'var(--green)' : 'var(--red)', (pl >= 0 ? '+' : '') + fmt(Math.round(pl)));
+  document.getElementById('bar_val_pl').style.color = pl >= 0 ? 'var(--green)' : 'var(--red)';
+
+  // ===== 最大損失シナリオ計算 =====
+  // 収益：β連動ゼロ＝ARPU_base のみ
+  const worst_revenue  = ARPU_base * MAU;
+  // コスト：P_coin_max を使い R_redeem = 100%
+  const worst_cost     = M * P_coin_max * yen_per_coin * 1.0;
+  const worst_pl       = worst_revenue - worst_cost - OPEX;
+
+  // ===== P&L判定（標準） =====
+  const verdict = document.getElementById('pl_verdict');
+  const vText = document.getElementById('pl_verdict_text');
+  const vSub = document.getElementById('pl_verdict_sub');
+  if (pl >= 0) {
+    verdict.className = 'pl-verdict profit';
+    vText.textContent = '月次営業利益：+' + fmt(Math.round(pl)) + '円';
+    vSub.textContent = '広告収益がコスト+OPEXを上回っています';
+  } else {
+    verdict.className = 'pl-verdict loss';
+    vText.textContent = '月次営業損失：' + fmt(Math.round(pl)) + '円';
+    vSub.textContent = '損益分岐MAUまであと ' + fmt(Math.max(0, Math.round(be_mau - MAU))) + '人の成長が必要';
+  }
+  // 標準シナリオ明細
+  document.getElementById('pl_std_rev').textContent  = fmt(Math.round(total_revenue));
+  document.getElementById('pl_std_cost').textContent = fmt(Math.round(redeemCost));
+  document.getElementById('pl_std_opex').textContent = fmt(Math.round(OPEX));
+
+  // ===== 最大損失シナリオ表示 =====
+  const wVerdict  = document.getElementById('pl_worst');
+  const wText     = document.getElementById('pl_worst_text');
+  const wSub      = document.getElementById('pl_worst_sub');
+  wVerdict.className = 'pl-verdict ' + (worst_pl >= 0 ? 'profit' : 'loss');
+  wText.textContent  = (worst_pl >= 0 ? '最大損失でも黒字：+' : '最大損失：') + fmt(Math.round(worst_pl)) + '円';
+  wSub.textContent   = 'P_coin_max=' + fmt(P_coin_max) + '・R=100%・収益=ARPU_base×MAUのみ';
+  document.getElementById('pl_worst_rev').textContent  = fmt(Math.round(worst_revenue));
+  document.getElementById('pl_worst_cost').textContent = fmt(Math.round(worst_cost));
+  document.getElementById('pl_worst_opex').textContent = fmt(Math.round(OPEX));
+
+  // 損益分岐点
+  document.getElementById('out_be_arpu').textContent = fmtD(be_arpu_coin, 2);
+  document.getElementById('out_be_mau').textContent = fmt(Math.round(be_mau));
+  const marginEl = document.getElementById('out_arpu_margin');
+  marginEl.textContent = (arpu_margin >= 0 ? '+' : '') + fmtD(arpu_margin, 1);
+  marginEl.className = 'kpi-value ' + (arpu_margin >= 0 ? 'kpi-green' : 'kpi-red');
+
+  // 損益分岐テーブル
+  const mauLevels = [1000, 3000, 5000, 10000, 30000, 50000, 100000];
+  let beHtml = '';
+  mauLevels.forEach(m => {
+    const coinCostPerMau = (M * P_coin * yen_per_coin * R_redeem) / m;
+    const opexPerMau = OPEX / m;
+    const needed = coinCostPerMau + opexPerMau;
+    let cls = 'kpi-green';
+    let label = '余裕で黒字';
+    if (needed > 15) { cls = 'kpi-red'; label = '達成困難'; }
+    else if (needed > 5) { cls = 'kpi-yellow'; label = '要管理'; }
+    else if (needed > 3) { cls = 'kpi-green'; label = '黒字'; }
+    const isCurrent = m === MAU;
+    beHtml += `<tr${isCurrent ? ' style="background:rgba(108,99,255,0.08)"' : ''}>
+      <td>${fmt(m)}人${isCurrent ? ' ★' : ''}</td>
+      <td>${fmtD(coinCostPerMau, 2)}円</td>
+      <td>${fmtD(opexPerMau, 2)}円</td>
+      <td class="${cls}">${fmtD(needed, 2)}円</td>
+      <td><span class="${cls}" style="font-size:11px;">${label}</span></td>
+    </tr>`;
+  });
+  document.getElementById('be_table_body').innerHTML = beHtml;
+
+  // 感度分析
+  const baseCost = redeemCost;
+  const basePL = pl;
+  const sensData = [
+    { name: 'P_coin × 2', cost: M * (P_coin*2) * yen_per_coin * R_redeem },
+    { name: 'M × 2',      cost: (M*2) * P_coin * yen_per_coin * R_redeem },
+    { name: 'R_redeem × 2',cost: M * P_coin * yen_per_coin * Math.min(R_redeem*2, 1) },
+    { name: 'yen_per_coin × 2', cost: M * P_coin * (yen_per_coin*2) * R_redeem },
+    { name: 'R_redeem × 0.5', cost: M * P_coin * yen_per_coin * (R_redeem*0.5) },
+  ];
+
+  let sensCostHtml = '';
+  sensCostHtml += `<div class="sens-row"><span class="sens-key">基準値</span><span class="sens-val">${fmt(Math.round(baseCost))}円</span></div>`;
+  sensData.forEach(s => {
+    const pct = baseCost > 0 ? ((s.cost - baseCost) / baseCost * 100) : 0;
+    const cls = pct > 0 ? 'up' : 'down';
+    sensCostHtml += `<div class="sens-row"><span class="sens-key">${s.name}</span><span class="sens-val">${fmt(Math.round(s.cost))}円 <span class="sens-change ${cls}">${pct >= 0 ? '+' : ''}${fmtD(pct, 0)}%</span></span></div>`;
+  });
+  document.getElementById('sens_cost').innerHTML = sensCostHtml;
+
+  let sensPLHtml = '';
+  sensPLHtml += `<div class="sens-row"><span class="sens-key">基準値</span><span class="sens-val">${(basePL >= 0 ? '+' : '')}${fmt(Math.round(basePL))}円</span></div>`;
+  sensData.forEach(s => {
+    const newPL = total_revenue - s.cost - OPEX;
+    sensPLHtml += `<div class="sens-row"><span class="sens-key">${s.name}</span><span class="sens-val" style="color: ${newPL >= 0 ? 'var(--green)' : 'var(--red)'}">${(newPL >= 0 ? '+' : '')}${fmt(Math.round(newPL))}円</span></div>`;
+  });
+  document.getElementById('sens_pl').innerHTML = sensPLHtml;
+
+  // チケット需給
+  document.getElementById('out_t_supply').textContent = fmt(Math.round(T_supply));
+  document.getElementById('out_t_demand').textContent = fmt(Math.round(T_demand));
+  const ratioEl = document.getElementById('out_t_ratio');
+  ratioEl.textContent = fmtD(t_ratio, 2);
+  if (t_ratio < 0.3) {
+    ratioEl.className = 'kpi-value kpi-yellow';
+  } else if (t_ratio > 0.7 && t_ratio <= 0.9) {
+    ratioEl.className = 'kpi-value kpi-yellow';
+  } else if (t_ratio > 0.9) {
+    ratioEl.className = 'kpi-value kpi-red';
+  } else {
+    ratioEl.className = 'kpi-value kpi-green';
+  }
+
+  document.getElementById('out_n_per_market').textContent = fmt(Math.round(n_per_market));
+  document.getElementById('out_alpha_val').textContent = alpha.toFixed(3);
+  document.getElementById('out_b_dynamic').textContent = fmt(Math.round(b_dynamic));
+  document.getElementById('out_lmsr_loss').textContent = fmt(Math.round(lmsr_loss));
+  document.getElementById('out_lmsr_loss_monthly').textContent = fmt(Math.round(lmsr_loss_monthly));
+
+  // ゲージ
+  const gaugeWidth = Math.min(t_ratio / 1.2, 1) * 100;
+  const gaugeBar = document.getElementById('gauge_bar');
+  gaugeBar.style.width = gaugeWidth + '%';
+  const gaugeText = document.getElementById('gauge_text');
+  if (t_ratio < 0.3) {
+    gaugeBar.style.background = 'var(--yellow)';
+    gaugeText.textContent = '供給過剰（チケット余りすぎ）';
+    gaugeText.style.color = 'var(--yellow)';
+  } else if (t_ratio > 0.9) {
+    gaugeBar.style.background = 'var(--red)';
+    gaugeText.textContent = '供給不足（参加機会損失リスク）';
+    gaugeText.style.color = 'var(--red)';
+  } else if (t_ratio > 0.7) {
+    gaugeBar.style.background = 'var(--yellow)';
+    gaugeText.textContent = 'やや供給不足';
+    gaugeText.style.color = 'var(--yellow)';
+  } else {
+    gaugeBar.style.background = 'var(--green)';
+    gaugeText.textContent = '健全ゾーン';
+    gaugeText.style.color = 'var(--green)';
+  }
+
+  // コスト上限
+  document.getElementById('out_max_coin').textContent = fmt(max_coin);
+  document.getElementById('out_max_cost').textContent = fmt(Math.round(max_cost));
+  const crEl = document.getElementById('out_cost_ratio');
+  crEl.textContent = fmtD(cost_ratio, 1);
+  crEl.className = 'kpi-value ' + (cost_ratio > 100 ? 'kpi-red' : cost_ratio > 50 ? 'kpi-yellow' : 'kpi-green');
+}
+
+function setBar(id, val, scale, color, label) {
+  const bar = document.getElementById(id);
+  bar.style.height = Math.max(val * scale, 4) + 'px';
+  bar.style.background = color;
+  document.getElementById(id.replace('bar_', 'bar_val_')).textContent = label;
+}
+
+// 初回計算
+update();
+
+// ===== 設定保存・読み込み =====
+const STORAGE_KEY = 'lsmsr_sim_saves';
+const MAX_SAVES = 10;
+const ALL_KEYS = [
+  'r_per_ticket','P_coin_min','P_coin_max','M','yen_per_coin','alpha','N',
+  'U','MAU_rate','DAU_rate','ARPU_base','gamma',
+  'R_redeem','OPEX',
+  'g_logbo','g_mission','f_mission','beta','k','s_avg',
+  'vid_mau_rate','vid_freq','vid_unit','vid_margin','vid_ticket',
+  'offer_mau_rate','offer_freq','offer_unit','offer_margin','offer_ticket',
+  'user_login_days','user_vid_freq','user_offer_freq','user_markets','user_k','user_s','user_win_rate'
+];
+
+function loadSaves() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  } catch(e) { return []; }
+}
+
+function writeSaves(saves) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
+}
+
+function getCurrentValues() {
+  const vals = {};
+  ALL_KEYS.forEach(k => {
+    vals[k] = parseFloat(document.getElementById(k).value);
+  });
+  return vals;
+}
+
+function applyValues(vals) {
+  ALL_KEYS.forEach(k => {
+    const el = document.getElementById(k);
+    if (el && vals[k] !== undefined) el.value = vals[k];
+  });
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  update();
+}
+
+function saveCurrentSettings() {
+  const saves = loadSaves();
+  if (saves.length >= MAX_SAVES) {
+    alert('保存上限（10件）に達しています。不要な設定を削除してください。');
+    return;
+  }
+  const nameInput = document.getElementById('save_name_input');
+  const name = nameInput.value.trim() || ('設定 ' + (saves.length + 1));
+  const entry = {
+    id: Date.now(),
+    name: name,
+    savedAt: new Date().toLocaleString('ja-JP', { month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' }),
+    values: getCurrentValues()
+  };
+  saves.push(entry);
+  writeSaves(saves);
+  nameInput.value = '';
+  renderSavesList();
+}
+
+function loadSetting(id) {
+  const saves = loadSaves();
+  const entry = saves.find(s => s.id === id);
+  if (!entry) return;
+  applyValues(entry.values);
+  // ロード通知：該当行をハイライト
+  document.querySelectorAll('.save-item').forEach(el => {
+    el.style.borderColor = el.dataset.id == id ? 'var(--accent)' : '';
+  });
+}
+
+function deleteSetting(id) {
+  let saves = loadSaves();
+  saves = saves.filter(s => s.id !== id);
+  writeSaves(saves);
+  renderSavesList();
+}
+
+function renderSavesList() {
+  const saves = loadSaves();
+  const list = document.getElementById('saves_list');
+  const countLabel = document.getElementById('save_count_label');
+  const saveBtn = document.getElementById('save_exec_btn');
+
+  countLabel.textContent = saves.length + ' / ' + MAX_SAVES + '件';
+  saveBtn.disabled = saves.length >= MAX_SAVES;
+
+  if (saves.length === 0) {
+    list.innerHTML = '<div class="saves-empty">保存された設定はありません</div>';
+    return;
+  }
+
+  list.innerHTML = saves.map(s => {
+    const v = s.values;
+    const mau_s = v.U * (v.MAU_rate/100);
+    const n_pm_s = (v.beta/100) * mau_s * v.k * v.s_avg;
+    const p_raw_s = n_pm_s * 0.5 * v.r_per_ticket;
+    const p_coin_s = Math.max(v.P_coin_min, Math.min(v.P_coin_max, p_raw_s));
+    const arpu_s = v.ARPU_base * (1 + v.gamma * (v.beta/100));
+    const pl = (arpu_s * mau_s) - (v.M * p_coin_s * v.yen_per_coin * (v.R_redeem/100)) - v.OPEX;
+    const plColor = pl >= 0 ? 'var(--green)' : 'var(--red)';
+    const plText = (pl >= 0 ? '+' : '') + Math.round(pl).toLocaleString('ja-JP') + '円';
+    return `
+      <div class="save-item" data-id="${s.id}">
+        <div class="save-item-top">
+          <div class="save-item-name" title="${s.name}">📋 ${s.name}</div>
+          <div class="save-item-actions">
+            <button class="load-btn" onclick="loadSetting(${s.id})">読込</button>
+            <button class="del-btn" onclick="deleteSetting(${s.id})">削除</button>
+          </div>
+        </div>
+        <div class="save-item-meta">
+          <span class="meta-chip">r/ticket=${v.r_per_ticket}コイン</span>
+          <span class="meta-chip">M=${v.M}</span>
+          <span class="meta-chip">R=${v.R_redeem}%</span>
+          <span class="meta-chip">U=${v.U.toLocaleString()}</span>
+          <span class="meta-chip">ARPU_base=${v.ARPU_base}円 γ=${v.gamma}</span>
+          <span class="meta-chip" style="color:${plColor};border-color:${plColor}">損益 ${plText}</span>
+          <span class="meta-chip">${s.savedAt}</span>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// エンターキーで保存
+document.getElementById('save_name_input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') saveCurrentSettings();
+});
+
+// 初回レンダリング
+renderSavesList();
+</script>
+
+</body>
+</html>
